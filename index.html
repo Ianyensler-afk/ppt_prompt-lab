@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>「觀點LAB」提示詞資料庫 - 獨立發布版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+        .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+        .scrollbar-thin::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        .dark-scrollbar::-webkit-scrollbar-thumb { background: #334155; }
+        #resizer:hover { background-color: #818cf8; }
+        .selection-btn.active {
+            border-color: #6366f1;
+            background-color: #f5f7ff;
+            color: #4338ca;
+            font-weight: bold;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+        }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .animate-spin { animation: spin 1s linear infinite; }
+        .preset-card:hover { transform: translateY(-1px); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="h-screen bg-slate-50 flex flex-col font-sans text-slate-900 overflow-hidden">
+
+    <!-- Header -->
+    <header class="shrink-0 p-3 border-b border-slate-200 bg-white z-20 shadow-sm">
+        <div class="max-w-full mx-auto flex items-center justify-between">
+            <h1 class="text-lg font-black text-slate-800 flex items-center gap-2">
+                <span class="bg-indigo-600 text-white px-2 py-0.5 rounded text-xs tracking-tighter shadow-sm">P.L.</span>
+                「觀點LAB」提示詞資料庫 <span class="text-[10px] text-slate-400 font-normal uppercase">Professional Edition</span>
+            </h1>
+            <div class="flex items-center gap-3">
+                <div id="save-status" class="text-[10px] text-slate-400 opacity-0 transition-opacity">已儲存</div>
+                <button id="reset-all-btn" class="text-[10px] font-bold text-red-500 hover:bg-red-50 px-3 py-1.5 rounded-lg border border-red-100 transition-all active:scale-95 flex items-center gap-1">
+                    <i data-lucide="refresh-cw" class="w-3 h-3"></i> 完全重置
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow flex flex-nowrap overflow-hidden p-3 gap-0" id="container">
+        <!-- 左側配置欄 -->
+        <div id="left-panel" class="h-full flex flex-col shrink-0 overflow-hidden border border-slate-200 rounded-l-xl bg-white shadow-sm" style="flex-basis: 55%;">
+            <div class="p-3 border-b border-slate-100 bg-slate-50/50 flex items-center gap-3 overflow-x-auto no-scrollbar">
+                <span class="text-[10px] font-black text-slate-400 uppercase shrink-0">快速範本</span>
+                <div id="presets-container" class="flex gap-2"></div>
+            </div>
+
+            <div class="flex-grow overflow-y-auto p-4 scrollbar-thin">
+                <div class="space-y-6" id="config-sections">
+                    <!-- AI 分析區域 -->
+                    <div class="p-4 bg-indigo-600 rounded-xl text-white shadow-md shadow-indigo-100">
+                        <h3 class="text-[10px] font-bold uppercase tracking-widest mb-3 flex items-center gap-2">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> AI 視覺設計智能分析
+                        </h3>
+                        <div class="flex flex-col md:flex-row gap-3">
+                            <label class="flex-1 cursor-pointer flex items-center justify-center gap-2 border-2 border-dashed border-indigo-400/50 bg-indigo-700/30 rounded-lg p-3 hover:bg-indigo-700/50 transition-all group">
+                                <input type="file" id="file-input" class="hidden" accept="image/*,.pdf">
+                                <div id="file-display" class="flex items-center gap-2 text-indigo-100">
+                                    <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                                    <span class="text-[11px] font-bold">上傳參考圖或 PDF</span>
+                                </div>
+                            </label>
+                            <div class="flex flex-row md:flex-col gap-2 w-full md:w-40 shrink-0">
+                                <button id="analyze-detailed" class="flex-1 px-3 py-2 rounded-lg text-[10px] font-bold bg-white text-indigo-600 opacity-50" disabled>深度分析</button>
+                                <button id="analyze-concise" class="flex-1 px-3 py-2 rounded-lg text-[10px] font-bold bg-indigo-800 text-indigo-200 opacity-50" disabled>精簡提取</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <h3 class="text-[10px] font-bold text-slate-400 uppercase mb-2">0. 內容標題</h3>
+                            <input type="text" id="title-input" placeholder="核心主題..." class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all">
+                        </div>
+                        <div>
+                            <h3 class="text-[10px] font-bold text-slate-400 uppercase mb-2">搜尋樣式</h3>
+                            <div class="relative">
+                                <i data-lucide="search" class="absolute left-3 top-2.5 w-3.5 h-3.5 text-slate-400"></i>
+                                <input type="text" id="filter-input" placeholder="關鍵字過濾..." class="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="selection-groups-container" class="space-y-6"></div>
+                    
+                    <div class="pt-4 border-t border-slate-100">
+                        <div class="flex justify-between items-center mb-2">
+                            <h3 class="text-[10px] font-bold text-slate-400 uppercase">8. 任務指令與補充備註</h3>
+                            <button id="clear-notes-btn" class="text-[9px] text-slate-400 hover:text-red-500">清除內容</button>
+                        </div>
+                        <textarea id="custom-notes-input" placeholder="自訂要求或 AI 分析結果..." class="w-full h-32 p-3 rounded-lg border border-slate-200 bg-slate-50 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all resize-none"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 調整桿 -->
+        <div id="resizer" class="w-1.5 h-full cursor-col-resize transition-colors flex items-center justify-center shrink-0 bg-slate-200 hover:bg-indigo-400 group z-10">
+            <div class="w-[1px] h-12 bg-slate-400 group-hover:bg-white rounded-full"></div>
+        </div>
+
+        <!-- 右側輸出欄 -->
+        <div id="right-panel" class="h-full flex-1 min-w-0 flex flex-col border border-slate-800 rounded-r-xl shadow-2xl bg-slate-900">
+            <div class="px-4 py-3 bg-slate-800 flex justify-between items-center border-b border-slate-700 shrink-0">
+                <div class="flex items-center gap-2">
+                    <span class="text-[10px] text-indigo-300 font-mono tracking-widest uppercase">PROMPT ARCHIVE</span>
+                    <span id="char-count" class="text-[9px] text-slate-500 font-mono">0 chars</span>
+                </div>
+                <button id="copy-btn" class="text-[10px] font-bold bg-indigo-600 text-white px-4 py-1.5 rounded-lg transition-all active:scale-95 shadow-lg uppercase flex items-center gap-2">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Prompt
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-grow font-mono text-sm text-indigo-50/90 leading-relaxed scrollbar-thin dark-scrollbar bg-slate-950">
+                <pre id="prompt-output" class="whitespace-pre-wrap"></pre>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 重要：請填寫您的 Firebase 專案資訊
+        // ==========================================
+        const firebaseConfig = {
+            apiKey: "您的_API_KEY",
+            authDomain: "您的_PROJECT_ID.firebaseapp.com",
+            projectId: "您的_PROJECT_ID",
+            storageBucket: "您的_PROJECT_ID.appspot.com",
+            messagingSenderId: "您的_SENDER_ID",
+            appId: "您的_APP_ID"
+        };
+        
+        const geminiApiKey = ""; // 用於投影片分析功能
+        const currentAppId = "viewpoint-lab-v1";
+        // ==========================================
+
+        const INITIAL_CONFIG = {
+            roles: [
+                { id: 'designer', label: '簡報設計師', prompt: '你是一位精通資訊圖表與視覺傳達的設計大師，擅長平衡美學與訊息。' },
+                { id: 'expert', label: '領域專家', prompt: '你是一位具有多年實戰經驗的行業權威，專注於內容的深度與精準度。' },
+                { id: 'marketer', label: '行銷策略師', prompt: '你是一位頂尖行銷人，擅長透過視覺語言建立品牌信任感並驅動行動。' },
+                { id: 'storyteller', label: '說故事高手', prompt: '你擅長將枯燥的數據與事實編織成引人入勝的情感故事。' },
+                { id: 'teacher', label: '科普老師', prompt: '你是一位擅長用淺顯易懂語言教學的老師，著重邏輯啟發。' },
+                { id: 'analyst', label: '數據分析師', prompt: '你是一位嚴謹的數據專家，專精於從複雜資料中提取核心洞察並可視化。' },
+            ],
+            infographics: [
+                { id: 'i1', label: '商業提案', prompt: '結構：專業提案版型。包含標題區、問題陳述、解決方案、價值主張與行動呼籲。' },
+                { id: 'i2', label: '年度報告', prompt: '結構：年度摘要版型。強調數據里程碑、增長曲線與未來願景圖。' },
+                { id: 'i3', label: '對比分析', prompt: '結構：左右對稱對比版型。用於呈現兩者優劣、規格差異或轉化前後。' },
+                { id: 'i4', label: '時間軸發展', prompt: '結構：時間軸/路徑版型。呈現事件演進歷程或產品發展路線圖。' },
+                { id: 'i5', label: 'SWOT 分析', prompt: '結構：四象限版型。定義強項、弱點、機會與威脅。' },
+                { id: 'i6', label: '社群懶人包', prompt: '結構：高互動單圖版型。大標題聚焦，單點突破，適合手機閱讀。' },
+            ],
+            visual_styles: [
+                { id: 'campus', label: '青春校園', prompt: '風格：青春校園感。明亮自然採光感，配色天藍或粉色。融入教室、文具元素。' },
+                { id: 'neo-memphis', label: '孟菲斯風', prompt: '風格：新孟菲斯 (Neo-Memphis)。高彩度幾何圖形與隨性線條，具備強大衝擊力。' },
+                { id: '3d-clay', label: '3D 黏土風', prompt: '風格：3D 黏土質感。圓潤飽滿、霧面質地，俏皮且具現代感的立體視覺。' },
+                { id: 'isometric', label: '2.5D 插畫', prompt: '風格：2.5D 等距視角。結構化的系統視點，線條乾淨，層次分明。' },
+                { id: 'anime', label: '日系動漫', prompt: '風格：日系動漫風。賽璐珞風格上色，背景強調夕陽或藍天的情緒光影。' },
+                { id: 'brutalism', label: '粗獷主義', prompt: '風格：數位粗獷主義。粗大字體、原始結構呈現、不規則框架。' },
+                { id: 'hand-drawn', label: '手繪塗鴉', prompt: '風格：手繪塗鴉感。質感筆記本背景，自然手寫筆觸，色彩活潑溫暖。' },
+                { id: 'high-key', label: '高調攝影', prompt: '風格：高品質攝影感。明亮自然光與柔和陰影，視覺呈現輕盈透亮。' },
+                { id: 'modern-min', label: '現代簡約', prompt: '風格：現代極簡。強調負空間、細緻排版，極致乾淨。' },
+                { id: 'apple-style', label: '蘋果風格', prompt: '風格：Apple 設計語言。細膩漸層、磨砂玻璃效果、精緻工藝美學。' },
+                { id: 'dark-business', label: '深色商務', prompt: '風格：深色高階商務。深藍/純黑底，金色飾條，沉穩且具權威感。' },
+                { id: 'tech-future', label: '科技未來', prompt: '風格：未來主義科技感。螢光流光、全息影像感、數據脈絡線條。' },
+                { id: 'creative-active', label: '創意活潑', prompt: '風格：創意活潑。大膽配色與趣味插圖，營造動態吸引力。' },
+                { id: 'academic-pro', label: '學術專業', prompt: '風格：學術權威感。襯線體、規律網格系統、嚴謹色彩層次。' },
+                { id: 'retro-news', label: '復古懷舊', prompt: '風格：復古報刊感。仿舊紙質、半色調印刷效果、低飽和色調。' },
+            ],
+            tones: [
+                { id: 'inspirational', label: '專業啟發', prompt: '語氣：專業且充滿啟發性，語法自信且鼓勵讀者深入思考。' },
+                { id: 'academic', label: '嚴謹學術', prompt: '語氣：採用嚴謹學術化語法，確保論述具備高度公信力。' },
+                { id: 'creative-vibe', label: '活潑創意', prompt: '語氣：幽默親切且富有創造力，吸引讀者注意力。' },
+                { id: 'minimal-text', label: '極致精練', prompt: '語氣：電報式語言，去除非核心形容詞，短捷有力。' },
+                { id: 'persuasive', label: '強說服力', prompt: '語氣：強調因果邏輯與利益點，直擊受眾痛點。' },
+            ],
+            audiences: [
+                { id: 'general', label: '一般大眾', prompt: '受眾：一般大眾。不預設專業背景，使用通用比喻。' },
+                { id: 'executives', label: '公司高層', prompt: '受眾：決策者。節省時間，呈現 KPI、結論與風險控管。' },
+                { id: 'clients', label: '潛在客戶', prompt: '受眾：潛在客戶。專注於痛點解決方案與產品優勢。' },
+                { id: 'students', label: '學生群體', prompt: '受眾：學生。解釋清晰易懂，邏輯循序漸進具教育性。' },
+                { id: 'social-media', label: '社群讀者', prompt: '受眾：社群媒體群眾。視覺先行，具備高轉發與互動價值。' },
+                { id: 'developers', label: '技術人員', prompt: '受眾：技術開發者。提供詳細架構、代碼邏輯與實現細節。' },
+                { id: 'investors', label: '投資人', prompt: '受眾：投資者。側重市場潛力、商業模式與增長分析。' },
+            ],
+            colors: [
+                { id: 'pro-navy', label: '專業深藍', swatches: ['#0D1B2A', '#1B263B', '#E0E1DD'], prompt: '配色：深海軍藍搭配石板灰。' },
+                { id: 'luxury-gold', label: '奢華黑金', swatches: ['#000000', '#D4AF37', '#1A1A1A'], prompt: '配色：純黑背景搭配磨砂金，具精品感。' },
+                { id: 'morandi', label: '莫蘭迪色', swatches: ['#9A8C98', '#C9ADA7', '#F2E9E4'], prompt: '配色：低飽和灰粉、灰藍，高級且平靜。' },
+                { id: 'cyberpunk', label: '賽博龐克', swatches: ['#000000', '#FF00FF', '#00FFFF'], prompt: '配色：黑底配螢光紫與青色，充滿科幻感。' },
+                { id: 'candy', label: '馬卡龍色', swatches: ['#FFB7B2', '#B2E2F2', '#E2F0CB'], prompt: '配色：粉嫩馬卡龍色系，甜美活潑。' },
+                { id: 'earth-natural', label: '大地自然', swatches: ['#4A3728', '#A68A64', '#E3D5CA'], prompt: '配色：褐、土黃與米色，穩重自然感。' },
+                { id: 'active-gradient', label: '活力漸層', swatches: ['#00C6FF', '#0072FF', '#FFFFFF'], prompt: '配色：亮藍漸層搭配純白，新創科技感。' },
+                { id: 'nordic-gray', label: '北歐冷灰', swatches: ['#333333', '#CCCCCC', '#F9F9F9'], prompt: '配色：極簡層次灰與冷白，北歐設計感。' },
+                { id: 'forest-heal', label: '森林療癒', swatches: ['#1A3021', '#2D5A27', '#E8F3E8'], prompt: '配色：深森綠配奶油白，平靜健康感。' },
+                { id: 'vintage-film', label: '復古膠片', swatches: ['#A0522D', '#4682B4', '#F0E68C'], prompt: '配色：復古紅、石板藍，膠捲懷舊感。' },
+                { id: 'warm-beige', label: '暖白米色', swatches: ['#FFFFFF', '#F5F5DC', '#D2B48C'], prompt: '配色：暖白與淺木色，風格優雅溫馨。' },
+                { id: 'lavender-dream', label: '薰衣草紫', swatches: ['#7B68EE', '#E6E6FA', '#483D8B'], prompt: '配色：薰衣草紫配白與靛青，充滿創意。' },
+            ],
+            notes: [
+                { id: 'center-focus', label: '中心對焦', prompt: '指令：使用中心對焦結構。' },
+                { id: 'glass', label: '磨砂玻璃', prompt: '指令：應用玻璃擬態 (Glassmorphism)。' },
+                { id: 'no-emoji', label: '禁止 Emoji', prompt: '限制：禁止在內容中使用表情符號。' },
+                { id: 'bold-header', label: '巨大標題', prompt: '指令：標題字體顯著放大佔據主要視覺位。' },
+                { id: 'high-res', label: '超高畫質', prompt: '品質：渲染細節需符合 8K 影視級標準。' },
+            ]
+        };
+
+        const PRESETS = [
+            { id: 'p1', label: '高階商務', role: 'expert', infographic: 'i1', visual: 'dark-business', color: 'pro-navy' },
+            { id: 'p2', label: '社群爆款', role: 'marketer', infographic: 'i6', visual: 'neo-memphis', color: 'lavender-dream' },
+            { id: 'p3', label: '專業研究', role: 'analyst', infographic: 'i5', visual: 'academic-pro', color: 'morandi' },
+            { id: 'p4', label: '青春校園', role: 'storyteller', infographic: 'i6', visual: 'campus', color: 'candy' },
+        ];
+
+        let app, auth, db, currentUser = null;
+        let title = '', customNotes = '', filterKeyword = '';
+        let selections = { role: null, infographic: null, visual_style: null, tone: null, audience: null, color: null, notes: [] };
+        let analyzing = false;
+
+        const titleInput = document.getElementById('title-input');
+        const customNotesInput = document.getElementById('custom-notes-input');
+        const promptOutput = document.getElementById('prompt-output');
+        const selectionGroupsContainer = document.getElementById('selection-groups-container');
+        const filterInput = document.getElementById('filter-input');
+        const saveStatus = document.getElementById('save-status');
+
+        const saveToFirestore = async () => {
+            if (!currentUser || !db) return;
+            try {
+                const docRef = doc(db, 'artifacts', currentAppId, 'users', currentUser.uid, 'settings', 'config');
+                await setDoc(docRef, { selections, title, customNotes, updatedAt: new Date() }, { merge: true });
+                saveStatus.style.opacity = '1';
+                setTimeout(() => saveStatus.style.opacity = '0', 2000);
+            } catch (e) { console.error("Save Error:", e); }
+        };
+
+        const autoSave = (() => {
+            let timer;
+            return () => { clearTimeout(timer); timer = setTimeout(saveToFirestore, 1500); };
+        })();
+
+        const buildPrompt = () => {
+            let p = "";
+            if (title.trim()) p += `## [內容標題]\n"${title.trim()}"\n\n`;
+            if (selections.role) p += `### 角色設定\n${selections.role.prompt}\n`;
+            if (selections.infographic) p += `### 結構樣式\n${selections.infographic.prompt}\n`;
+            if (selections.visual_style || selections.color) {
+                p += `\n### 視覺風格\n`;
+                if (selections.visual_style) p += selections.visual_style.prompt + "\n";
+                if (selections.color) p += selections.color.prompt + "\n";
+            }
+            if (selections.tone || selections.audience) {
+                p += `\n### 策略維度\n`;
+                if (selections.tone) p += selections.tone.prompt + "\n";
+                if (selections.audience) p += selections.audience.prompt + "\n";
+            }
+            if (customNotes.trim()) p += `\n### 額外備註\n${customNotes.trim()}\n`;
+            if (selections.notes.length > 0) {
+                p += `\n### 具體約束\n` + selections.notes.map(n => `- ${n.prompt}`).join('\n');
+            }
+            promptOutput.textContent = p.trim();
+            document.getElementById('char-count').textContent = `${p.length} chars`;
+        };
+
+        const renderSelections = () => {
+            selectionGroupsContainer.innerHTML = '';
+            const cats = [
+                { label: "1. 擔任角色", key: "roles" },
+                { label: "2. 資訊結構", key: "infographics" },
+                { label: "3. 視覺風格", key: "visual_styles" },
+                { label: "4. 敘事語氣", key: "tones" },
+                { label: "5. 目標受眾", key: "audiences" },
+                { label: "6. 配色方案", key: "colors", isColor: true },
+                { label: "7. 具體約束", key: "notes", isMulti: true }
+            ];
+
+            cats.forEach(cat => {
+                const items = INITIAL_CONFIG[cat.key].filter(i => !filterKeyword || i.label.toLowerCase().includes(filterKeyword.toLowerCase()));
+                if (items.length === 0) return;
+                const group = document.createElement('div');
+                group.innerHTML = `<h3 class="text-[10px] font-bold text-slate-400 uppercase mb-3">${cat.label}</h3>`;
+                const grid = document.createElement('div');
+                grid.className = 'grid grid-cols-2 sm:grid-cols-4 md:grid-cols-3 lg:grid-cols-5 gap-2';
+                items.forEach(opt => {
+                    const btn = document.createElement('button');
+                    const stateKey = cat.key.replace(/s$/, '');
+                    const isActive = cat.isMulti ? selections.notes.some(n => n.id === opt.id) : selections[stateKey]?.id === opt.id;
+                    btn.className = `p-2 rounded-lg text-[11px] border transition-all flex flex-col items-center justify-center gap-1 ${isActive ? 'active border-indigo-500 bg-indigo-50' : 'bg-white border-slate-100 text-slate-500'}`;
+                    btn.innerHTML = `<span class="truncate w-full text-center">${opt.label}</span>`;
+                    if (cat.isColor && opt.swatches) {
+                        const sw = document.createElement('div'); sw.className = 'flex gap-0.5 mt-1';
+                        opt.swatches.forEach(c => { const s = document.createElement('div'); s.className='w-2.5 h-1.5 rounded-full border border-black/5'; s.style.backgroundColor=c; sw.appendChild(s); });
+                        btn.appendChild(sw);
+                    }
+                    btn.onclick = () => {
+                        if (cat.isMulti) { const idx = selections.notes.findIndex(n => n.id === opt.id); if (idx > -1) selections.notes.splice(idx, 1); else selections.notes.push(opt); }
+                        else { selections[stateKey] = selections[stateKey]?.id === opt.id ? null : opt; }
+                        renderSelections(); buildPrompt(); autoSave();
+                    };
+                    grid.appendChild(btn);
+                });
+                group.appendChild(grid);
+                selectionGroupsContainer.appendChild(group);
+            });
+        };
+
+        const renderPresets = () => {
+            const container = document.getElementById('presets-container');
+            container.innerHTML = '';
+            PRESETS.forEach(p => {
+                const btn = document.createElement('button');
+                btn.className = 'preset-card whitespace-nowrap px-3 py-1.5 rounded-full text-[10px] font-bold bg-white border border-slate-200 text-slate-600 hover:border-indigo-500 transition-all shadow-sm';
+                btn.textContent = p.label;
+                btn.onclick = () => {
+                    selections.role = INITIAL_CONFIG.roles.find(r => r.id === p.role);
+                    selections.infographic = INITIAL_CONFIG.infographics.find(i => i.id === p.infographic);
+                    selections.visual_style = INITIAL_CONFIG.visual_styles.find(v => v.id === p.visual);
+                    selections.color = INITIAL_CONFIG.colors.find(c => c.id === p.color);
+                    renderSelections(); buildPrompt(); autoSave();
+                };
+                container.appendChild(btn);
+            });
+        };
+
+        const callGemini = async (mode) => {
+            if (!geminiApiKey) return alert("請先填入 Gemini API Key。");
+            const file = document.getElementById('file-input').files[0];
+            if (!file || analyzing) return;
+            analyzing = true;
+            const target = mode === 'detailed' ? document.getElementById('analyze-detailed') : document.getElementById('analyze-concise');
+            const origHTML = target.innerHTML;
+            target.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> 分析中`;
+            lucide.createIcons();
+            try {
+                const reader = new FileReader(); reader.readAsDataURL(file);
+                reader.onloadend = async () => {
+                    const base64 = reader.result.split(',')[1];
+                    const promptText = mode === 'detailed' ? "分析這張圖的構圖、色彩、風格與氛圍，並轉化為 AI 提示詞描述。使用繁體中文條列。" : "提取這張圖的核心視覺風格提示詞，精簡至100字內，繁體中文。";
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${geminiApiKey}`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: promptText }, { inlineData: { mimeType: file.type || 'image/png', data: base64 } }] }] })
+                    });
+                    const result = await res.json();
+                    const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text) { customNotes = (customNotes ? customNotes + "\n\n" : "") + `[AI 分析結果]\n` + text.trim(); customNotesInput.value = customNotes; buildPrompt(); autoSave(); }
+                    analyzing = false; target.innerHTML = origHTML; lucide.createIcons();
+                };
+            } catch (err) { analyzing = false; target.innerHTML = origHTML; lucide.createIcons(); }
+        };
+
+        titleInput.oninput = () => { title = titleInput.value; buildPrompt(); autoSave(); };
+        customNotesInput.oninput = () => { customNotes = customNotesInput.value; buildPrompt(); autoSave(); };
+        filterInput.oninput = () => { filterKeyword = filterInput.value; renderSelections(); };
+        document.getElementById('clear-notes-btn').onclick = () => { customNotes = ''; customNotesInput.value = ''; buildPrompt(); autoSave(); };
+        document.getElementById('analyze-detailed').onclick = () => callGemini('detailed');
+        document.getElementById('analyze-concise').onclick = () => callGemini('concise');
+        document.getElementById('file-input').onchange = (e) => {
+            const f = e.target.files[0];
+            if (f) { document.getElementById('file-display').innerHTML = `<i data-lucide="check-circle-2" class="w-5 h-5 text-indigo-200"></i><span class="text-[11px] truncate max-w-[120px]">${f.name}</span>`;
+            [document.getElementById('analyze-detailed'), document.getElementById('analyze-concise')].forEach(b => {b.disabled=false; b.style.opacity='1';}); }
+            lucide.createIcons();
+        };
+
+        document.getElementById('copy-btn').onclick = () => {
+            const el = document.createElement('textarea'); el.value = promptOutput.textContent; document.body.appendChild(el); el.select();
+            document.execCommand('copy'); document.body.removeChild(el);
+            const btn = document.getElementById('copy-btn'); const orig = btn.innerHTML; btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i> Copied!`;
+            setTimeout(() => { btn.innerHTML = orig; lucide.createIcons(); }, 2000); lucide.createIcons();
+        };
+
+        document.getElementById('reset-all-btn').onclick = () => {
+            title = ''; customNotes = ''; titleInput.value = ''; customNotesInput.value = '';
+            selections = { role: null, infographic: null, visual_style: null, tone: null, audience: null, color: null, notes: [] };
+            renderSelections(); buildPrompt(); autoSave();
+        };
+
+        const resizer = document.getElementById('resizer');
+        const leftPanel = document.getElementById('left-panel');
+        let isResizing = false;
+        resizer.onmousedown = () => isResizing = true;
+        document.onmousemove = (e) => {
+            if (!isResizing) return;
+            const rect = document.getElementById('container').getBoundingClientRect();
+            let newW = ((e.clientX - rect.left) / rect.width) * 100;
+            if (newW >= 20 && newW <= 80) leftPanel.style.flexBasis = `${newW}%`;
+        };
+        document.onmouseup = () => isResizing = false;
+
+        const init = async () => {
+            if (firebaseConfig.apiKey === "您的_API_KEY") {
+                renderSelections(); renderPresets(); buildPrompt(); lucide.createIcons();
+                return;
+            }
+            try {
+                app = initializeApp(firebaseConfig); auth = getAuth(app); db = getFirestore(app);
+                await signInAnonymously(auth);
+                onAuthStateChanged(auth, async (u) => {
+                    currentUser = u; if (!currentUser) return;
+                    try {
+                        const snap = await getDoc(doc(db, 'artifacts', currentAppId, 'users', currentUser.uid, 'settings', 'config'));
+                        if (snap.exists()) {
+                            const d = snap.data();
+                            if (d.selections) selections = d.selections;
+                            if (d.title) { title = d.title; titleInput.value = title; }
+                            if (d.customNotes) { customNotes = d.customNotes; customNotesInput.value = customNotes; }
+                        }
+                    } catch (e) {}
+                    renderSelections(); renderPresets(); buildPrompt(); lucide.createIcons();
+                });
+            } catch (err) { renderSelections(); renderPresets(); buildPrompt(); lucide.createIcons(); }
+        };
+        init();
+        lucide.createIcons();
+    </script>
+</body>
+</html>
